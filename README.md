@@ -41,7 +41,7 @@ same path. Reports must be named `<hostname>.json` (the scan does this using the
 
 | Key | Default |
 |---|---|
-| `trivy::version` | `0.58.1` |
+| `trivy::version` | `0.77.0` |
 | `trivy::manage_scan` | `true` |
 | `trivy::scan_time` | `02:00` |
 | `trivy::scan_extra_args` | `[]` (e.g. `['--skip-db-update']` when air-gapped) |
