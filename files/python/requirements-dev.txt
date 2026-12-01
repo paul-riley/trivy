@@ -1,0 +1,4 @@
+#developer dependencies will be added in the requirements-dev.txt file
+pytest
+pylint
+black

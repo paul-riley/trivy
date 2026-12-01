@@ -1,0 +1,31 @@
+<%- |
+String[1] $sync_time,
+String[1] $python_path,
+String[1] $cert_name,
+Sensitive[String[1]] $pe_token,
+String[1] $pe_host,
+String[1] $transformer_id,
+String[1] $report_dir,
+Boolean $only_fixable,
+String $post_body_filepath,
+| -%>
+[DEFAULT]
+schedule = <%= $sync_time %>
+python = <%= $python_path %>
+[PE]
+register = 1
+ca_cert = /etc/puppetlabs/puppet/ssl/certs/ca.pem
+cert_file = /etc/puppetlabs/puppet/ssl/certs/<%= $cert_name %>.pem
+token = <%= regsubst($pe_token.unwrap, '\n', ' ', 'MG') %>
+key_file = /etc/puppetlabs/puppet/ssl/private_keys/<%= $cert_name %>.pem
+transformer_id = <%= $transformer_id %>
+retry_interval = 10
+max_retries = 3
+name = TrivyTransformer
+description = Trivy Transformer
+host = <%= $pe_host %>
+port = 8146
+post_body_filepath = <%= $post_body_filepath %>
+[TRIVY]
+report_dir = <%= $report_dir %>
+only_fixable = <%= $only_fixable ? { true => '1', default => '0' } %>

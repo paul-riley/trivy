@@ -1,0 +1,7 @@
+<%- | String $bin, String $target, String $report, Array[String] $args | -%>
+#!/bin/sh
+# Managed by Puppet (trivy::scan)
+set -eu
+tmp="<%= $report %>.tmp"
+"<%= $bin %>" rootfs --scanners vuln --format json --quiet<% $args.each |$a| { %> <%= $a %><% } %> --output "$tmp" "<%= $target %>"
+mv -f "$tmp" "<%= $report %>"

@@ -1,0 +1,21 @@
+---
+# ---- trivy (install + scan) ----
+trivy::version: '0.58.1'
+trivy::download_url: ~            # override for mirrors / air-gapped sites
+trivy::manage_scan: true
+trivy::scan_time: '02:00'         # HH:MM, daily (a random delay up to 30m is added on Linux)
+trivy::scan_extra_args: []        # e.g. ['--skip-db-update'] for air-gapped use
+
+# ---- trivy::trivy_transformer (PE only, Linux only) ----
+trivy::trivy_transformer::report_dir: '/opt/puppetlabs/trivy-transformer/reports'
+trivy::trivy_transformer::only_fixable: true
+trivy::trivy_transformer::sync_time: '04:00'
+trivy::trivy_transformer::manage_python: true
+trivy::trivy_transformer::run_in_venv: true
+trivy::trivy_transformer::python_version: ~
+trivy::trivy_transformer::post_body_filepath: ''
+# pe_token has no default: set it (eyaml-encrypted) in your own Hiera.
+
+lookup_options:
+  trivy::trivy_transformer::pe_token:
+    convert_to: 'Sensitive'

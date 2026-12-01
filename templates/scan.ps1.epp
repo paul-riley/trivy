@@ -1,0 +1,7 @@
+<%- | String $bin, String $target, String $report, Array[String] $args | -%>
+# Managed by Puppet (trivy::scan)
+$ErrorActionPreference = 'Stop'
+$tmp = '<%= $report %>.tmp'
+& '<%= $bin %>' rootfs --scanners vuln --format json --quiet<% $args.each |$a| { %> '<%= $a %>'<% } %> --output $tmp '<%= $target %>'
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Move-Item -Force $tmp '<%= $report %>'

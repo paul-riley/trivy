@@ -1,0 +1,6 @@
+---
+trivy::os_tag: 'Linux'
+trivy::archive_ext: 'tar.gz'
+trivy::install_dir: '/opt/trivy'
+trivy::report_dir: '/var/lib/trivy-reports'
+trivy::scan_target: '/'

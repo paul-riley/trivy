@@ -1,0 +1,26 @@
+2026-12-01 15:29:06,860 - ERROR - Unexpected error: Connection error
+2026-12-01 15:29:06,860 - ERROR - Unexpected error: Connection error
+2026-12-01 15:29:06,863 - INFO - API call to /api/test returned status: 200
+2026-12-01 15:29:06,863 - INFO - API call to /api/test returned status: 200
+2026-12-01 15:29:06,866 - INFO - API call to /api/test returned status: 200
+2026-12-01 15:29:06,866 - INFO - API call to /api/test returned status: 200
+2026-12-01 15:29:06,871 - ERROR - Exception occurred: Decryption error
+2026-12-01 15:29:06,871 - ERROR - Exception occurred: Decryption error
+2026-12-01 15:29:06,887 - INFO - Searching for Trivy reports in directory /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_get_report_files_and_pars0
+2026-12-01 15:29:06,887 - INFO - Searching for Trivy reports in directory /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_get_report_files_and_pars0
+2026-12-01 15:29:06,888 - ERROR - Error reading /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_get_report_files_and_pars0/broken.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-01 15:29:06,888 - ERROR - Error reading /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_get_report_files_and_pars0/broken.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-01 15:29:06,888 - INFO - Skipping non-JSON file notes.txt
+2026-12-01 15:29:06,888 - INFO - Skipping non-JSON file notes.txt
+2026-12-01 15:29:06,888 - INFO - Skipping other.json: not a Trivy report
+2026-12-01 15:29:06,888 - INFO - Skipping other.json: not a Trivy report
+2026-12-01 15:29:06,889 - INFO - Found 2 Trivy report(s)
+2026-12-01 15:29:06,889 - INFO - Found 2 Trivy report(s)
+2026-12-01 15:29:06,891 - INFO - Searching for Trivy reports in directory /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_missing_directory_returns0/nope
+2026-12-01 15:29:06,891 - INFO - Searching for Trivy reports in directory /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_missing_directory_returns0/nope
+2026-12-01 15:29:06,891 - ERROR - The provided path /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_missing_directory_returns0/nope is not a directory.
+2026-12-01 15:29:06,891 - ERROR - The provided path /private/var/folders/n9/9plkflyd6zqclftb_w45h6yw0000gp/T/pytest-of-paulriley/pytest-47/test_missing_directory_returns0/nope is not a directory.
+2026-12-01 15:29:06,892 - INFO - Max retries: 1, retry interval: 1
+2026-12-01 15:29:06,892 - INFO - Max retries: 1, retry interval: 1
+2026-12-01 15:29:06,905 - ERROR - Unexpected error: [Errno 8] nodename nor servname provided, or not known
+2026-12-01 15:29:06,905 - ERROR - Unexpected error: [Errno 8] nodename nor servname provided, or not known

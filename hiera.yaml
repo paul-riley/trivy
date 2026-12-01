@@ -1,0 +1,14 @@
+---
+# Module-level Hiera: ships with the module, lowest priority. Override any
+# `trivy::*` key from your own (control-repo / node) Hiera.
+version: 5
+
+defaults:
+  datadir: data
+  data_hash: yaml_data
+
+hierarchy:
+  - name: 'OS family'
+    path: 'os/%{facts.os.family}.yaml'
+  - name: 'common'
+    path: 'common.yaml'

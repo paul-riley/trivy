@@ -1,1 +1,77 @@
 # trivy
+
+Installs [Trivy](https://trivy.dev), scans hosts for vulnerabilities, and feeds the results into
+Puppet Enterprise Vulnerability Remediation. Works with Puppet Core and Puppet Enterprise.
+
+```puppet
+include trivy                        # every node you want scanned
+include trivy::trivy_transformer     # one Linux node, Puppet Enterprise only
+```
+
+Defaults ship with the module (`hiera.yaml` + `data/`); override any `trivy::*` key in your own Hiera.
+The only value you must supply is the PE token on the transformer node:
+
+```yaml
+trivy::trivy_transformer::pe_token: ENC[PKCS7,...]
+```
+
+## Classes
+
+| Class | Where | Does |
+|---|---|---|
+| `trivy` | Linux (EL, Ubuntu/Debian) and Windows; Puppet Core or PE | installs Trivy, schedules a daily scan, writes `<report_dir>/<certname>.json` |
+| `trivy::trivy_transformer` | one Linux node, **PE only** | reads per-host reports, merges them, uploads to Vulnerability Remediation daily |
+
+`trivy::trivy_transformer` logs a warning and does nothing on Puppet Core or non-Linux, so it is
+safe to include broadly. On PE it fails if `pe_token` is not set.
+
+## Data flow
+
+```
+each node:  trivy rootfs --format json -> <trivy::report_dir>/<certname>.json
+                                 |   (you move the files; see below)
+transformer node: <trivy::trivy_transformer::report_dir>/<hostname>.json -> parse/merge -> PE (TCP/8146)
+```
+
+**Moving reports to the transformer node is not handled by this module.** Use a shared mount,
+rsync, etc. If the transformer node also runs `include trivy`, set both `report_dir` keys to the
+same path. Reports must be named `<hostname>.json` (the scan does this using the certname).
+
+## Hiera keys
+
+| Key | Default |
+|---|---|
+| `trivy::version` | `0.58.1` |
+| `trivy::manage_scan` | `true` |
+| `trivy::scan_time` | `02:00` |
+| `trivy::scan_extra_args` | `[]` (e.g. `['--skip-db-update']` when air-gapped) |
+| `trivy::download_url` | GitHub releases (override for mirrors) |
+| `trivy::report_dir`, `install_dir`, `scan_target` | per OS family, in `data/os/` |
+| `trivy::trivy_transformer::pe_token` | none, required on PE |
+| `trivy::trivy_transformer::report_dir` | `/opt/puppetlabs/trivy-transformer/reports` |
+| `trivy::trivy_transformer::only_fixable` | `true` |
+| `trivy::trivy_transformer::sync_time` | `04:00` |
+
+After the first Puppet run on the transformer node: run the task `trivy::run_transformer`,
+click **Accept** on the PE vulnerabilities page, then run the task again.
+
+## Field mapping (Trivy -> PE)
+
+`hostname` = file name; `ipaddress` = DNS lookup (Trivy has none); `name` = `Title`;
+`summary` = `Description`; `solution` = generated from `PkgName`/`FixedVersion`;
+`severity` = `Severity` (UNKNOWN skipped); `cvss_*` = v3 over v2, NVD first;
+`packages` = `PkgName`; `cves` = `VulnerabilityID`; scan date = newest `CreatedAt`.
+
+## Caveats
+
+* Windows: Trivy installs and scans there, but I believe it detects Windows OS patch (KB)
+  vulnerabilities poorly or not at all, so results will mostly be application/language packages.
+* The transformer itself is Linux only.
+* Trivy downloads its vulnerability DB at scan time; air-gapped sites need a mirror and `--skip-db-update`.
+* Not yet tested against a real PE instance, nor on a real Windows host.
+
+## Development
+
+```bash
+cd files/python && pip install -r requirements.txt pytest && python -m pytest
+```

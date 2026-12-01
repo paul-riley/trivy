@@ -1,0 +1,13 @@
+# Module dependencies for unit tests (pdk test unit)
+---
+fixtures:
+  forge_modules:
+    stdlib: "puppetlabs/stdlib"
+    archive: "puppet/archive"
+    systemd: "puppet/systemd"
+    python: "puppet/python"
+    node_encrypt: "puppetlabs/node_encrypt"
+    powershell: "puppetlabs/powershell"
+    scheduled_task: "puppetlabs/scheduled_task"
+  symlinks:
+    trivy: "#{source_dir}"

@@ -1,0 +1,6 @@
+---
+trivy::os_tag: 'windows'
+trivy::archive_ext: 'zip'
+trivy::install_dir: 'C:/ProgramData/trivy'
+trivy::report_dir: 'C:/ProgramData/trivy/reports'
+trivy::scan_target: 'C:/'
