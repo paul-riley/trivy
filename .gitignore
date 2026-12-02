@@ -33,3 +33,6 @@
 .plan_cache.json
 .rerun.json
 bolt-debug.log
+
+# transformer runtime log
+/files/python/transformer.log

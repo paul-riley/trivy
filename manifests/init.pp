@@ -10,6 +10,7 @@
 # @param report_dir Directory the scan report is written to; set per OS in module data
 # @param scan_target Path passed to `trivy rootfs`; set per OS in module data
 # @param download_url Override the release URL (mirrors / air-gapped sites)
+# @param manage_report_dir Manage `report_dir` as a File resource. Set false when it is a shared mount (e.g. NFS) that another node creates
 # @param manage_scan Create the scheduled host scan
 # @param scan_time Daily scan time, `HH:MM`
 # @param scan_extra_args Extra arguments for `trivy rootfs`
@@ -25,6 +26,7 @@ class trivy (
   Stdlib::Absolutepath $report_dir,
   String[1] $scan_target,
   Optional[String[1]] $download_url = undef,
+  Boolean $manage_report_dir        = true,
   Boolean $manage_scan              = true,
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $scan_time = '02:00',
   Array[String] $scan_extra_args    = [],

@@ -33,6 +33,15 @@ describe 'trivy' do
     it { is_expected.to contain_systemd__timer('trivy-host-scan.timer').with_timer_content(%r{03:30:00}) }
   end
 
+  context 'with manage_report_dir => false (shared mount)' do
+    let(:facts) { on_supported_os.values.find { |f| f[:kernel] == 'Linux' } }
+    let(:params) { { manage_report_dir: false, report_dir: '/var/nfs/packages/trivy' } }
+
+    it { is_expected.to compile.with_all_deps }
+    it { is_expected.not_to contain_file('/var/nfs/packages/trivy') }
+    it { is_expected.to contain_file('/usr/local/sbin/trivy-host-scan').with_content(%r{/var/nfs/packages/trivy/}) }
+  end
+
   context 'with manage_scan => false' do
     let(:facts) { on_supported_os.values.first }
     let(:params) { { manage_scan: false } }

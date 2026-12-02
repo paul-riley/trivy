@@ -10,6 +10,7 @@
 # @param pe_token
 #   PE RBAC token allowed to push to the Vulnerability Remediation service. Required on PE (no default; set in Hiera, eyaml-encrypted)
 # @param report_dir Directory of per-host Trivy JSON reports
+# @param report_dir_mode Mode used when creating `report_dir` (only if it does not already exist)
 # @param only_fixable Skip findings that have no fixed package version
 # @param sync_time Daily upload time, `HH:MM`
 # @param manage_python Install Python via puppet-python
@@ -23,6 +24,7 @@
 class trivy::trivy_transformer (
   Stdlib::Absolutepath $report_dir,
   Boolean $only_fixable,
+  String[3] $report_dir_mode,
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $sync_time,
   Boolean $manage_python,
   Boolean $run_in_venv,
@@ -70,13 +72,11 @@ class trivy::trivy_transformer (
       ensure => directory,
     }
 
-    exec { "mkdir -p ${report_dir}":
+    # Created with mkdir (not a File resource) so it can coexist with trivy::scan on the same node
+    # and with a shared mount whose contents/ownership another system controls.
+    exec { "mkdir -p -m ${report_dir_mode} ${report_dir}":
       path    => ['/bin', '/usr/bin'],
       creates => $report_dir,
-    }
-    -> file { $report_dir:
-      ensure => directory,
-      mode   => '0750',
     }
 
     file { "${install_path}/python/src":

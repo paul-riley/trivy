@@ -101,3 +101,13 @@ def test_get_report_files_and_parse(tmp_path):
 def test_missing_directory_returns_empty(tmp_path):
     assert get_report_files(str(tmp_path / "nope")) == []
     assert parse_reports([]) == ([], None)
+
+
+def test_hostname_is_the_certname_from_the_file_name(tmp_path):
+    # Each node's scan writes <certname>.json; the certname (which contains dots) becomes the hostname.
+    (tmp_path / "web1.example.com.json").write_text(json.dumps(report(vuln("CVE-1", "a"))))
+    (tmp_path / ".web2.example.com.json.tmp").write_text(json.dumps(report(vuln("CVE-2", "b"))))  # in-progress write, ignored
+    reports = get_report_files(str(tmp_path))
+    assert [h for _, h, _ in reports] == ["web1.example.com"]
+    hosts, _ = parse_reports(reports)
+    assert [h["hostname"] for h in hosts] == ["web1.example.com"]

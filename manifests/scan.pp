@@ -36,9 +36,12 @@ class trivy::scan {
   } else {
     $script = '/usr/local/sbin/trivy-host-scan'
 
-    file { [$report_dir]:
-      ensure => directory,
-      mode   => '0750',
+    if $trivy::manage_report_dir {
+      file { $report_dir:
+        ensure => directory,
+        mode   => '0750',
+        before => Systemd::Timer['trivy-host-scan.timer'],
+      }
     }
 
     file { $script:
@@ -59,7 +62,7 @@ class trivy::scan {
       timer_content   => "[Timer]\nOnCalendar=*-*-* ${trivy::scan_time}:00\nRandomizedDelaySec=30m\nPersistent=true\nUnit=trivy-host-scan.service\n",
       active          => true,
       enable          => true,
-      require         => [File[$script], File[$report_dir], File[$trivy::bin_path]],
+      require         => [File[$script], File[$trivy::bin_path]],
     }
   }
 }
