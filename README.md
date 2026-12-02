@@ -64,6 +64,13 @@ click **Accept** on the PE vulnerabilities page, then run the task again.
 `severity` = `Severity` (UNKNOWN skipped); `cvss_*` = v3 over v2, NVD first;
 `packages` = `PkgName`; `cves` = `VulnerabilityID`; scan date = newest `CreatedAt`.
 
+## Python
+
+The transformer uses only the Python standard library (Python 3.7+). This module does **not** install or manage Python
+and does not use a virtualenv, so it cannot collide with Python packages your own profiles manage. It runs
+`trivy::trivy_transformer::python_bin` (default `/usr/bin/python3`). On EL8, where `python3` is 3.6, install `python39`
+yourself and set `python_bin: /usr/bin/python3.9`.
+
 ## Caveats
 
 * Windows: Trivy installs and scans there, but I believe it detects Windows OS patch (KB)

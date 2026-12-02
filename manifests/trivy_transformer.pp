@@ -19,9 +19,9 @@
 # @param report_dir_mode Mode used when creating `report_dir` (only if it does not already exist)
 # @param only_fixable Skip findings that have no fixed package version
 # @param sync_time Daily upload time, `HH:MM`
-# @param manage_python Install Python via puppet-python
-# @param run_in_venv Run the transformer in a virtualenv
-# @param python_version Override the Python version to install
+# @param python_bin
+#   Python 3 interpreter that runs the transformer (needs Python 3.7+; standard library only, nothing is pip-installed).
+#   This module does not install or manage Python. On EL8 install python39 yourself and set this to /usr/bin/python3.9.
 # @param post_body_filepath If set, the upload body is also written to this path (debugging)
 #
 # @example
@@ -32,11 +32,9 @@ class trivy::trivy_transformer (
   Boolean $only_fixable,
   String[3] $report_dir_mode,
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $sync_time,
-  Boolean $manage_python,
-  Boolean $run_in_venv,
+  Stdlib::Absolutepath $python_bin,
   Optional[Sensitive[String[1]]] $pe_token_sensitive = undef,
   Optional[String[1]] $pe_token = undef,
-  Optional[String[1]] $python_version = undef,
   String $post_body_filepath          = '',
 ) {
   # pe_server_version is a fact set on PE infrastructure nodes (it is NOT in $server_facts)
@@ -56,32 +54,7 @@ class trivy::trivy_transformer (
       default => $pe_token_sensitive,
     }
 
-    if $manage_python {
-      # RHEL 8 python3 is 3.6 (EOL); use 3.9 from the default repos.
-      if $python_version == undef {
-        if $facts['os']['family'] == 'RedHat' and $facts['os']['release']['major'] == '8' {
-          $python_version_install_string = 'python39'
-          $python_version_install = '3.9'
-        } else {
-          $python_version_install_string = '3'
-          $python_version_install = 'system'
-        }
-      } else {
-        $python_version_install_string = $python_version
-        $python_version_install = 'system'
-      }
-
-      class { 'python':
-        ensure              => 'present',
-        manage_venv_package => true,
-        venv                => 'present',
-        version             => $python_version_install_string,
-      }
-    } else {
-      $python_version_install = 'system'
-    }
-
-    file { ['/opt/puppetlabs', $install_path, "${install_path}/python"]:
+    file { [$install_path, "${install_path}/python"]:
       ensure => directory,
     }
 
@@ -100,30 +73,7 @@ class trivy::trivy_transformer (
       require => File[$install_path],
     }
 
-    file { "${install_path}/python/requirements.txt":
-      source  => 'puppet:///modules/trivy/python/requirements.txt',
-      require => File["${install_path}/python/src"],
-    }
-
-    if $run_in_venv {
-      python::pyvenv { 'trivy-transformer-env':
-        ensure     => present,
-        version    => $python_version_install,
-        systempkgs => true,
-        venv_dir   => "${install_path}/python/env",
-        require    => $manage_python ? { true => Class['python'], default => undef },
-      }
-      $python_path = "${install_path}/python/env/bin/python3"
-      python::requirements { "${install_path}/python/requirements.txt":
-        virtualenv => "${install_path}/python/env",
-        require    => [File["${install_path}/python/requirements.txt"], Python::Pyvenv['trivy-transformer-env']],
-      }
-    } else {
-      $python_path = '/usr/bin/python3'
-      python::requirements { "${install_path}/python/requirements.txt":
-        require => File["${install_path}/python/requirements.txt"],
-      }
-    }
+    $python_path = $python_bin
 
     systemd::timer { 'trivy-transformer.timer':
       ensure          => present,

@@ -12,9 +12,7 @@ trivy::trivy_transformer::report_dir: '/opt/puppetlabs/trivy-transformer/reports
 trivy::trivy_transformer::report_dir_mode: '0750'
 trivy::trivy_transformer::only_fixable: true
 trivy::trivy_transformer::sync_time: '04:00'
-trivy::trivy_transformer::manage_python: true
-trivy::trivy_transformer::run_in_venv: true
-trivy::trivy_transformer::python_version: ~
+trivy::trivy_transformer::python_bin: '/usr/bin/python3'   # Python 3.7+; the module does not install Python
 trivy::trivy_transformer::post_body_filepath: ''
 # No token default: set pe_token_sensitive (eyaml) in your own Hiera, or pe_token as a class parameter.
 

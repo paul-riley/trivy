@@ -41,6 +41,20 @@ describe 'trivy::trivy_transformer' do
         it { is_expected.to contain_file('/opt/puppetlabs/trivy-transformer/python/config.ini') }
       end
 
+      context 'python handling' do
+        let(:params) { { pe_token_sensitive: sensitive('t') } }
+
+        it { is_expected.not_to contain_class('python') }
+        it { is_expected.not_to contain_package('python3') }
+        it { is_expected.to contain_systemd__timer('trivy-transformer.timer').with_service_content(%r{ExecStart=/usr/bin/python3 /opt/puppetlabs/trivy-transformer/python/src/main.py}) }
+      end
+
+      context 'with a custom python_bin' do
+        let(:params) { { pe_token_sensitive: sensitive('t'), python_bin: '/usr/bin/python3.9' } }
+
+        it { is_expected.to contain_systemd__timer('trivy-transformer.timer').with_service_content(%r{ExecStart=/usr/bin/python3\.9 }) }
+      end
+
       context 'as a plain pe_token (console)' do
         let(:params) { { pe_token: 'plain-token' } }
 

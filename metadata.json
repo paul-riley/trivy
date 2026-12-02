@@ -21,10 +21,6 @@
       "version_requirement": ">= 4.0.0 < 12.0.0"
     },
     {
-      "name": "puppet/python",
-      "version_requirement": ">= 7.3.0 < 11.0.0"
-    },
-    {
       "name": "puppetlabs/node_encrypt",
       "version_requirement": ">= 3.0.0 < 5.0.0"
     },
