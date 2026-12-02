@@ -17,26 +17,48 @@ describe 'trivy::trivy_transformer' do
     let(:facts) { on_supported_os.values.find { |f| f[:os]['family'] == 'Debian' } }
     let(:server_facts_hash) { super().merge('pe_server_version' => '2025.3.0') }
 
-    context 'without pe_token' do
+    context 'without any token' do
       # rspec-puppet caches catalogs by facts+params only (not server facts), so params must differ
       # from the non-PE examples above or a cached non-PE catalog is reused.
       let(:params) { { report_dir: '/srv/trivy-reports' } }
 
-      it { is_expected.to compile.and_raise_error(%r{pe_token must be set}) }
+      it { is_expected.to compile.and_raise_error(%r{set pe_token_sensitive .* or pe_token}) }
     end
 
-    context 'with pe_token' do
-      let(:params) { { pe_token: sensitive('token') } }
+    context 'with a token' do
+      let(:captured) { [] }
 
       before do
         require File.expand_path('../fixtures/modules/node_encrypt/lib/puppet_x/node_encrypt', __dir__)
-        allow(PuppetX::NodeEncrypt).to receive(:encrypt).and_return('-----BEGIN PKCS7-----stub-----END PKCS7-----')
+        cap = captured
+        allow(PuppetX::NodeEncrypt).to receive(:encrypt) { |data, _| cap << data.to_s; '-----BEGIN PKCS7-----stub-----END PKCS7-----' }
         allow(PuppetX::NodeEncrypt).to receive(:decrypt).and_return('stub')
       end
 
-      it { is_expected.to compile.with_all_deps }
-      it { is_expected.to contain_systemd__timer('trivy-transformer.timer').with_timer_content(%r{04:00:00}) }
-      it { is_expected.to contain_file('/opt/puppetlabs/trivy-transformer/python/config.ini') }
+      context 'as pe_token_sensitive' do
+        let(:params) { { pe_token_sensitive: sensitive('sensitive-token') } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_systemd__timer('trivy-transformer.timer').with_timer_content(%r{04:00:00}) }
+        it { is_expected.to contain_file('/opt/puppetlabs/trivy-transformer/python/config.ini') }
+      end
+
+      context 'as a plain pe_token (console)' do
+        let(:params) { { pe_token: 'plain-token' } }
+
+        it { is_expected.to compile.with_all_deps }
+        it { is_expected.to contain_file('/opt/puppetlabs/trivy-transformer/python/config.ini') }
+      end
+
+      context 'with both, pe_token_sensitive wins' do
+        let(:params) { { pe_token_sensitive: sensitive('sensitive-token'), pe_token: 'plain-token' } }
+
+        it 'uses the sensitive token only' do
+          is_expected.to contain_file('/opt/puppetlabs/trivy-transformer/python/config.ini')
+          expect(captured.join).to include('sensitive-token')
+          expect(captured.join).not_to include('plain-token')
+        end
+      end
     end
   end
 end

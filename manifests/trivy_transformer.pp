@@ -7,8 +7,13 @@
 # uploads them as a single scan on a schedule. Getting reports into `report_dir` is up to you
 # (see README); if the transformer node also runs `include trivy`, point both at the same path.
 #
+# @param pe_token_sensitive
+#   PE RBAC token (registers the transformer and adds vulnerability results) as a Sensitive value. Use this from Hiera
+#   (eyaml); the module's `lookup_options` convert it to Sensitive. Takes priority over `pe_token`.
 # @param pe_token
-#   PE RBAC token allowed to push to the Vulnerability Remediation service. Required on PE (no default; set in Hiera, eyaml-encrypted)
+#   The same token as a plain String, e.g. typed into the console as a class parameter. Used only when
+#   `pe_token_sensitive` is not set. It is treated as Sensitive inside the module.
+#   At least one of `pe_token_sensitive` / `pe_token` is required on Puppet Enterprise.
 # @param report_dir Directory of per-host Trivy JSON reports
 # @param report_dir_mode Mode used when creating `report_dir` (only if it does not already exist)
 # @param only_fixable Skip findings that have no fixed package version
@@ -28,7 +33,8 @@ class trivy::trivy_transformer (
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $sync_time,
   Boolean $manage_python,
   Boolean $run_in_venv,
-  Optional[Sensitive[String[1]]] $pe_token = undef,
+  Optional[Sensitive[String[1]]] $pe_token_sensitive = undef,
+  Optional[String[1]] $pe_token = undef,
   Optional[String[1]] $python_version = undef,
   String $post_body_filepath          = '',
 ) {
@@ -38,10 +44,15 @@ class trivy::trivy_transformer (
     warning('trivy::trivy_transformer: Puppet Enterprise (Vulnerability Remediation) not detected; skipping.')
   } elsif $facts['kernel'] != 'Linux' {
     warning("trivy::trivy_transformer: the transformer node must be Linux (this is ${facts['kernel']}); skipping.")
-  } elsif $pe_token == undef {
-    fail('trivy::trivy_transformer::pe_token must be set (eyaml-encrypted) when running on Puppet Enterprise')
+  } elsif $pe_token_sensitive == undef and $pe_token == undef {
+    fail('trivy::trivy_transformer: set pe_token_sensitive (Hiera) or pe_token (class parameter) when running on Puppet Enterprise')
   } else {
     $install_path = '/opt/puppetlabs/trivy-transformer'
+    # pe_token_sensitive wins over pe_token; either way the value is Sensitive from here on.
+    $token = $pe_token_sensitive ? {
+      undef   => Sensitive($pe_token),
+      default => $pe_token_sensitive,
+    }
 
     if $manage_python {
       # RHEL 8 python3 is 3.6 (EOL); use 3.9 from the default repos.
@@ -129,7 +140,7 @@ class trivy::trivy_transformer (
         'sync_time'          => $sync_time,
         'python_path'        => $python_path,
         'cert_name'          => $trusted['certname'],
-        'pe_token'           => Sensitive($pe_token),
+        'pe_token'           => $token,
         'pe_host'            => $server_facts['servername'],
         'transformer_id'     => fqdn_uuid($facts['networking']['fqdn']),
         'report_dir'         => $report_dir,

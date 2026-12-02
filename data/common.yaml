@@ -16,8 +16,8 @@ trivy::trivy_transformer::manage_python: true
 trivy::trivy_transformer::run_in_venv: true
 trivy::trivy_transformer::python_version: ~
 trivy::trivy_transformer::post_body_filepath: ''
-# pe_token has no default: set it (eyaml-encrypted) in your own Hiera.
+# No token default: set pe_token_sensitive (eyaml) in your own Hiera, or pe_token as a class parameter.
 
 lookup_options:
-  trivy::trivy_transformer::pe_token:
+  trivy::trivy_transformer::pe_token_sensitive:
     convert_to: 'Sensitive'
