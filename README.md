@@ -38,6 +38,13 @@ transformer node: <trivy::trivy_transformer::report_dir>/<hostname>.json -> pars
 rsync, etc. If the transformer node also runs `include trivy`, set both `report_dir` keys to the
 same path. Reports must be named `<hostname>.json` (the scan does this using the certname).
 
+## Tasks
+
+| Task | Run on | Does |
+|---|---|---|
+| `trivy::scan` | any node with `include trivy` | starts the scan service now (same as the daily timer), waits for it, and returns the report path, size and time. `wait=false` starts it in the background. |
+| `trivy::run_transformer` | the transformer node | runs the transformer once (register on the first run, then upload every report in `report_dir`). |
+
 ## Hiera keys
 
 | Key | Default |

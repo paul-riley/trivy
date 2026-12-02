@@ -2,8 +2,9 @@
 #!/bin/sh
 # Managed by Puppet (trivy::scan)
 set -eu
-dir="$(dirname "<%= $report %>")"
+report="<%= $report %>"
+dir="$(dirname "$report")"
 [ -d "$dir" ] || { echo "trivy scan: report directory $dir does not exist (is the share mounted?)" >&2; exit 1; }
-tmp="<%= $report %>.tmp"
+tmp="$report.tmp"
 "<%= $bin %>" rootfs --scanners vuln --format json --quiet<% $args.each |$a| { %> <%= $a %><% } %> --output "$tmp" "<%= $target %>"
-mv -f "$tmp" "<%= $report %>"
+mv -f "$tmp" "$report"

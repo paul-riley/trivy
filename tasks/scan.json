@@ -1,0 +1,12 @@
+{
+  "puppet_task_version": 1,
+  "supports_noop": false,
+  "description": "Run the Trivy host vulnerability scan on this node now (the same scan service the daily timer runs) and report the result and the report file it wrote. Requires `include trivy` on the node.",
+  "input_method": "stdin",
+  "parameters": {
+    "wait": {
+      "description": "Wait for the scan to finish and return its result. Set false to start it in the background and return immediately.",
+      "type": "Optional[Boolean]"
+    }
+  }
+}
