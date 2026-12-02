@@ -13,8 +13,14 @@ class trivy::install {
     $win_dir  = regsubst($version_dir, '/', '\\', 'G')
     $win_tmp  = "${win_dir}.zip"
 
-    file { [$install_dir, $trivy::report_dir]:
+    file { $install_dir:
       ensure => directory,
+    }
+
+    if $trivy::manage_report_dir {
+      file { $trivy::report_dir:
+        ensure => directory,
+      }
     }
 
     exec { "install-trivy-${version}":

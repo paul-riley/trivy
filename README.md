@@ -22,7 +22,8 @@ trivy::trivy_transformer::pe_token: ENC[PKCS7,...]
 | `trivy` | Linux (EL, Ubuntu/Debian) and Windows; Puppet Core or PE | installs Trivy, schedules a daily scan, writes `<report_dir>/<certname>.json` |
 | `trivy::trivy_transformer` | one Linux node, **PE only** | reads per-host reports, merges them, uploads to Vulnerability Remediation daily |
 
-`trivy::trivy_transformer` logs a warning and does nothing on Puppet Core or non-Linux, so it is
+`trivy::trivy_transformer` must go on a PE infrastructure node (it detects PE through the `pe_server_version` fact, which only
+infrastructure nodes have). It logs a warning and does nothing on Puppet Core, a regular agent or non-Linux, so it is
 safe to include broadly. On PE it fails if `pe_token` is not set.
 
 ## Data flow
@@ -42,6 +43,7 @@ same path. Reports must be named `<hostname>.json` (the scan does this using the
 | Key | Default |
 |---|---|
 | `trivy::version` | `0.77.0` |
+| `trivy::manage_report_dir` | `true` (set `false` for a shared mount such as NFS) |
 | `trivy::manage_scan` | `true` |
 | `trivy::scan_time` | `02:00` |
 | `trivy::scan_extra_args` | `[]` (e.g. `['--skip-db-update']` when air-gapped) |

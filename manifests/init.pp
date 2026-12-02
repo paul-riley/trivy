@@ -10,7 +10,8 @@
 # @param report_dir Directory the scan report is written to; set per OS in module data
 # @param scan_target Path passed to `trivy rootfs`; set per OS in module data
 # @param download_url Override the release URL (mirrors / air-gapped sites)
-# @param manage_report_dir Manage `report_dir` as a File resource. Set false when it is a shared mount (e.g. NFS) that another node creates
+# @param manage_report_dir Create and manage `report_dir` as a File resource (default). Set false when it is a shared mount (e.g. NFS)
+#   that another node creates. The scan fails if the directory does not exist.
 # @param manage_scan Create the scheduled host scan
 # @param scan_time Daily scan time, `HH:MM`
 # @param scan_extra_args Extra arguments for `trivy rootfs`

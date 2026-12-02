@@ -2,7 +2,7 @@
 # ---- trivy (install + scan) ----
 trivy::version: '0.77.0'
 trivy::download_url: ~            # override for mirrors / air-gapped sites
-trivy::manage_report_dir: true    # set false when report_dir is a shared mount
+trivy::manage_report_dir: true    # set false when report_dir is a shared mount (e.g. NFS)
 trivy::manage_scan: true
 trivy::scan_time: '02:00'         # HH:MM, daily (a random delay up to 30m is added on Linux)
 trivy::scan_extra_args: []        # e.g. ['--skip-db-update'] for air-gapped use

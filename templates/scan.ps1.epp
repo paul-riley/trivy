@@ -1,6 +1,8 @@
 <%- | String $bin, String $target, String $report, Array[String] $args | -%>
 # Managed by Puppet (trivy::scan)
 $ErrorActionPreference = 'Stop'
+$dir = Split-Path -Parent '<%= $report %>'
+if (-not (Test-Path -LiteralPath $dir)) { Write-Error "trivy scan: report directory $dir does not exist"; exit 1 }
 $tmp = '<%= $report %>.tmp'
 & '<%= $bin %>' rootfs --scanners vuln --format json --quiet<% $args.each |$a| { %> '<%= $a %>'<% } %> --output $tmp '<%= $target %>'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

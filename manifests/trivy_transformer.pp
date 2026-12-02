@@ -1,6 +1,7 @@
 # @summary Sets up the transformer that uploads Trivy reports to PE Vulnerability Remediation.
 #
-# Requires Puppet Enterprise (Advanced) and a Linux transformer node. On Puppet Core or other
+# Requires Puppet Enterprise (Advanced) and a Linux PE infrastructure node (primary, replica or compiler): PE is
+# detected through the `pe_server_version` fact, which only infrastructure nodes have. On Puppet Core or other
 # platforms the class logs a warning and does nothing, so it is safe to `include` everywhere.
 #
 # Reads one Trivy JSON report per host (`<hostname>.json`) from `report_dir`, merges them, and
@@ -38,7 +39,8 @@ class trivy::trivy_transformer (
   Optional[String[1]] $python_version = undef,
   String $post_body_filepath          = '',
 ) {
-  $is_pe = $server_facts['pe_server_version'] != undef
+  # pe_server_version is a fact set on PE infrastructure nodes (it is NOT in $server_facts)
+  $is_pe = $facts['pe_server_version'] != undef
 
   if !$is_pe {
     warning('trivy::trivy_transformer: Puppet Enterprise (Vulnerability Remediation) not detected; skipping.')

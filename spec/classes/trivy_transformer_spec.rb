@@ -14,12 +14,10 @@ describe 'trivy::trivy_transformer' do
   end
 
   context 'on Linux with PE' do
-    let(:facts) { on_supported_os.values.find { |f| f[:os]['family'] == 'Debian' } }
-    let(:server_facts_hash) { super().merge('pe_server_version' => '2025.3.0') }
+    # PE infrastructure nodes have the pe_server_version fact (it is not part of $server_facts)
+    let(:facts) { on_supported_os.values.find { |f| f[:os]['family'] == 'Debian' }.merge(pe_server_version: '2026.0.2') }
 
     context 'without any token' do
-      # rspec-puppet caches catalogs by facts+params only (not server facts), so params must differ
-      # from the non-PE examples above or a cached non-PE catalog is reused.
       let(:params) { { report_dir: '/srv/trivy-reports' } }
 
       it { is_expected.to compile.and_raise_error(%r{set pe_token_sensitive .* or pe_token}) }
