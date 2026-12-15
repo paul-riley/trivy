@@ -14,6 +14,7 @@ import logging
 import sys
 from parser.file_helper import get_report_files
 from parser.report_parser import parse_reports
+from os import path
 
 # Configure logging, add StreamHandler to log to stdout for journalctl
 logger = logging.getLogger("transformer")
@@ -29,6 +30,27 @@ MAX_RETRIES = 100
 MIN_RETRIES = 1
 MAX_RETRY_INTERVAL = 60
 MIN_RETRY_INTERVAL = 1
+
+# Remembers the newest scan date PE has accepted. PE rejects an upload whose scan date is not newer than the
+# last one, but it does so before reading the (large) body and drops the connection, so the client sees an SSL
+# error instead of the 409 and the run fails. Checking locally first lets "no new scan data" exit 0.
+STATE_FILE = path.abspath(path.join(path.dirname(__file__), "..", "..", ".last_scan_date"))
+
+
+def read_last_scan_date():
+    try:
+        with open(STATE_FILE) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def write_last_scan_date(scan_date):
+    try:
+        with open(STATE_FILE, "w") as f:
+            f.write(str(int(scan_date)))
+    except OSError as e:
+        logger.warning(f"Could not record last scan date in {STATE_FILE}: {e}")
 
 
 """
@@ -117,12 +139,19 @@ if __name__ == "__main__":
         logger.error("Error parsing scan reports")
         exit(1)
 
+    last_scan_date = read_last_scan_date()
+    if last_scan_date is not None and int(scan_end_date) <= last_scan_date:
+        logger.info("No new scan data since the last upload (scan date {}). Nothing to do.".format(int(scan_end_date)))
+        exit(0)
+
     res = post_transformer_res_to_pe(pe_params,data,int(scan_end_date))
     
     if res['status'] == 201:
+        write_last_scan_date(scan_end_date)
         logger.info("Results added successfully")
         exit(0)
     elif res['status'] == 409:
+        write_last_scan_date(scan_end_date)
         logger.info("Scan date is equal or prior to the last scan date. Nothing to do.")
         exit(0)
     elif res['status'] == 400:
