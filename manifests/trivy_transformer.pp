@@ -35,7 +35,7 @@ class trivy::trivy_transformer (
   Stdlib::Absolutepath $python_bin,
   Optional[Sensitive[String[1]]] $pe_token_sensitive = undef,
   Optional[String[1]] $pe_token = undef,
-  String $post_body_filepath          = '',
+  Optional[String] $post_body_filepath = undef,
 ) {
   # pe_server_version is a fact set on PE infrastructure nodes (it is NOT in $server_facts)
   $is_pe = $facts['pe_server_version'] != undef
@@ -97,7 +97,7 @@ class trivy::trivy_transformer (
         'transformer_id'     => fqdn_uuid($facts['networking']['fqdn']),
         'report_dir'         => $report_dir,
         'only_fixable'       => $only_fixable,
-        'post_body_filepath' => $post_body_filepath,
+        'post_body_filepath' => $post_body_filepath.lest || { '' },
       }).node_encrypt::secret,
       require => File[$install_path],
     }
