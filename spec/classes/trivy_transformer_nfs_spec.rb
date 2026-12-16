@@ -50,7 +50,7 @@ describe 'trivy::trivy_transformer_nfs' do
     context 'with all filters disabled' do
       let(:params) { { pe_token: 'test', patch_fix_exists: false, pe_adv_patch_available: false, ignore_old_kernels: false } }
 
-      it 'renders all filter overrides' do
+      it 'renders all filter overrides', :aggregate_failures do
         expect(catalogue).to contain_file(config_ini)
         expect(captured.join).to include('patch_fix_exists = 0', 'pe_adv_patch_available = 0', 'ignore_old_kernels = 0')
       end
