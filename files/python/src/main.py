@@ -14,6 +14,7 @@ import logging
 import sys
 from parser.file_helper import get_report_files
 from parser.report_parser import parse_reports
+from lib.puppetdb import kernel_releases
 from os import path
 
 # Configure logging, add StreamHandler to log to stdout for journalctl
@@ -134,7 +135,8 @@ if __name__ == "__main__":
         exit(1)
 
     only_fixable = params.get("only_fixable", "1") not in ("0", "false", "False")
-    data, scan_end_date = parse_reports(reports, only_fixable)
+    kernels = kernel_releases(pe_params, (hostname for _, hostname, _ in reports))
+    data, scan_end_date = parse_reports(reports, only_fixable, kernels)
     if not data or scan_end_date is None:
         logger.error("Error parsing scan reports")
         exit(1)

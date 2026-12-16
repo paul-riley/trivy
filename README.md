@@ -38,6 +38,20 @@ transformer node: <trivy::trivy_transformer::report_dir>/<hostname>.json -> pars
 rsync, etc. If the transformer node also runs `include trivy`, set both `report_dir` keys to the
 same path. Reports must be named `<hostname>.json` (the scan does this using the certname).
 
+### Running kernel
+
+The transformer queries PuppetDB on the configured PE host (TCP 8081) using the
+node certificate and key already configured for the transformer. It matches each
+report filename (minus `.json`) to the Puppet certname and reads `kernelrelease`.
+The scan command and JSON reports are unchanged.
+
+Before grouping CVEs, the transformer excludes inactive standard RPM kernel images
+and modules and versioned Debian/Ubuntu images and modules. This includes a new
+kernel awaiting reboot. Tools, headers and other packages keep their findings.
+The latest Puppet facts describe the last agent run, which may differ from scan
+time. If PuppetDB is unavailable, facts are over 24 hours old, or the running
+image cannot be matched to the package inventory, all findings are retained.
+
 ## Tasks
 
 | Task | Run on | Does |

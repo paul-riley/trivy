@@ -111,3 +111,58 @@ def test_hostname_is_the_certname_from_the_file_name(tmp_path):
     assert [h for _, h, _ in reports] == ["web1.example.com"]
     hosts, _ = parse_reports(reports)
     assert [h["hostname"] for h in hosts] == ["web1.example.com"]
+
+
+def kernel_report():
+    doc = report(
+        vuln("CVE-old", "kernel-core", InstalledVersion="6.12.0-1.el10"),
+        vuln("CVE-mixed", "kernel-modules", InstalledVersion="6.12.0-1.el10"),
+        vuln("CVE-mixed", "openssl"),
+        vuln("CVE-active", "kernel-core", InstalledVersion="6.12.0-2.el10"),
+        vuln("CVE-new", "kernel-core", InstalledVersion="6.12.0-3.el10"),
+        vuln("CVE-tools", "kernel-tools", InstalledVersion="6.12.0-1.el10"),
+    )
+    doc["Results"][0].update(
+        Type="alma",
+        Packages=[
+            {"Name": name, "Version": "6.12.0", "Release": f"{n}.el10", "Arch": "x86_64"}
+            for name in ("kernel-core", "kernel-modules", "kernel-tools")
+            for n in (1, 2, 3)
+        ],
+    )
+    return doc
+
+
+def test_filters_inactive_kernels_before_grouping():
+    findings = parse_host_report("h", kernel_report(), running_kernel="6.12.0-2.el10.x86_64")["vulnerabilities"]
+    assert {v["cves"][0]: v["packages"] for v in findings} == {
+        "CVE-active": ["kernel-core"],
+        "CVE-mixed": ["openssl"],
+        "CVE-tools": ["kernel-tools"],
+    }
+
+
+@pytest.mark.parametrize("release", [None, "unknown", "6.12.0-2.el10.aarch64"])
+def test_unverified_running_kernel_keeps_all_packages(release):
+    doc = kernel_report()
+    assert len(parse_host_report("h", doc, running_kernel=release)["vulnerabilities"]) == 5
+
+
+def test_debian_versioned_images():
+    images = ["linux-image-6.1.0-28-amd64", "linux-image-6.1.0-29-amd64"]
+    doc = report(*(vuln("CVE-1", name) for name in images))
+    doc["Results"][0].update(Type="debian", Packages=[{"Name": name, "Version": "1.0.0"} for name in images])
+    assert parse_host_report("h", doc, running_kernel="6.1.0-29-amd64")["vulnerabilities"][0]["packages"] == images[1:]
+
+
+def test_each_report_uses_its_own_certname(tmp_path):
+    paths = []
+    for name in ("first", "second", "unknown"):
+        path = tmp_path / (name + ".json")
+        path.write_text(json.dumps(kernel_report()))
+        paths.append((path, name, 1))
+    hosts, _ = parse_reports(paths, kernels={"first": "6.12.0-1.el10.x86_64", "second": "6.12.0-2.el10.x86_64"})
+    cves = [{v["cves"][0] for v in h["vulnerabilities"]} for h in hosts]
+    assert "CVE-old" in cves[0] and "CVE-active" not in cves[0]
+    assert "CVE-active" in cves[1] and "CVE-old" not in cves[1]
+    assert len(cves[2]) == 5

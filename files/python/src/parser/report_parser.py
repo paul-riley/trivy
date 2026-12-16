@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import socket
 
 logger = logging.getLogger("transformer")
@@ -44,7 +45,38 @@ def resolve_ip(hostname):
         return ""
 
 
-def parse_host_report(hostname, doc, only_fixable=True):
+# Bootable RPM packages only. Tools, headers and user-space libraries are independent.
+RPM_KERNEL_PACKAGES = {"kernel", "kernel-core", "kernel-modules", "kernel-modules-core", "kernel-modules-extra"}
+DEB_KERNEL = re.compile(r"linux-(?:image(?:-unsigned)?|modules(?:-extra)?)-(\d+\.\d+\.\d+-\d+[-.][\w.+-]+)")
+
+
+def inactive_kernel_packages(result, release):
+    """Return exact inactive package identities only after matching the booted image."""
+    if not release or result.get("Class") != "os-pkgs":
+        return set()
+    packages = result.get("Packages") or []
+    installed = set()
+    active = False
+    for pkg in packages:
+        name = pkg.get("Name") or ""
+        if name in RPM_KERNEL_PACKAGES:
+            if not all(pkg.get(k) for k in ("Version", "Release", "Arch")):
+                continue
+            version = f"{pkg['Version']}-{pkg['Release']}"
+            if f"{version}.{pkg['Arch']}" == release:
+                active |= name in ("kernel", "kernel-core")
+            elif not release.startswith(version + "."):
+                installed.add((name, version))
+        elif result.get("Type") in ("debian", "ubuntu"):
+            match = DEB_KERNEL.fullmatch(name)
+            if match and match[1] == release:
+                active |= name.startswith("linux-image-")
+            elif match and pkg.get("Version"):
+                installed.add((name, pkg["Version"]))
+    return installed if active else set()
+
+
+def parse_host_report(hostname, doc, only_fixable=True, running_kernel=None):
     """
     Convert one Trivy JSON document into a Vulnerability Remediation ``ReportHost`` dict.
 
@@ -53,7 +85,10 @@ def parse_host_report(hostname, doc, only_fixable=True):
     """
     by_cve = {}
     for result in doc.get("Results") or []:
+        inactive = inactive_kernel_packages(result, running_kernel)
         for v in result.get("Vulnerabilities") or []:
+            if (v.get("PkgName"), v.get("InstalledVersion")) in inactive:
+                continue
             cve = v.get("VulnerabilityID")
             severity = SEVERITY_MAPPING.get((v.get("Severity") or "").upper())
             if not cve or severity is None:
@@ -86,7 +121,7 @@ def parse_host_report(hostname, doc, only_fixable=True):
     }
 
 
-def parse_reports(reports, only_fixable=True):
+def parse_reports(reports, only_fixable=True, kernels=None):
     """
     Parse a list of ``(path, hostname, timestamp)`` tuples from ``get_report_files``.
 
@@ -97,7 +132,7 @@ def parse_reports(reports, only_fixable=True):
         try:
             with open(path) as f:
                 doc = json.load(f)
-            hosts.append(parse_host_report(hostname, doc, only_fixable))
+            hosts.append(parse_host_report(hostname, doc, only_fixable, (kernels or {}).get(hostname)))
         except Exception as e:
             logger.error(f"Error parsing {path}: {e}")
     scan_end = max((ts for _, _, ts in reports), default=None)
