@@ -53,10 +53,10 @@ def test_groups_packages_by_cve():
     assert by_cve["CVE-2"]["packages"] == ["curl"]
 
 
-def test_only_fixable_filters_unfixed():
+def test_patch_fix_exists_filters_unfixed():
     doc = report(vuln("CVE-1", "a", fixed=""), vuln("CVE-2", "b"))
     assert [v["cves"][0] for v in parse_host_report("h", doc)["vulnerabilities"]] == ["CVE-2"]
-    assert len(parse_host_report("h", doc, only_fixable=False)["vulnerabilities"]) == 2
+    assert len(parse_host_report("h", doc, patch_fix_exists=False)["vulnerabilities"]) == 2
 
 
 def test_unknown_severity_skipped():
@@ -166,3 +166,22 @@ def test_each_report_uses_its_own_certname(tmp_path):
     assert "CVE-old" in cves[0] and "CVE-active" not in cves[0]
     assert "CVE-active" in cves[1] and "CVE-old" not in cves[1]
     assert len(cves[2]) == 5
+
+
+@pytest.mark.parametrize("ignore_old", [True, False])
+@pytest.mark.parametrize("patchable", [True, False])
+def test_independent_filters(tmp_path, ignore_old, patchable):
+    paths = []
+    for name in ("a", "b", "missing"):
+        path = tmp_path / (name + ".json")
+        path.write_text(json.dumps(kernel_report()))
+        paths.append((path, name, 1))
+    kernels = {"a": "6.12.0-2.el10.x86_64"} if ignore_old else {}
+    updates = {"a": {"openssl", "kernel-core"}, "b": set()} if patchable else None
+    hosts, _ = parse_reports(paths, kernels=kernels, updates=updates)
+    cves = [{v["cves"][0] for v in h["vulnerabilities"]} for h in hosts]
+    assert ("CVE-old" in cves[0]) == (not ignore_old)
+    assert ("CVE-tools" in cves[0]) == (not patchable)
+    assert ("CVE-mixed" in cves[0]) == (ignore_old or not patchable)
+    assert "CVE-active" in cves[0]
+    assert len(cves[1]) == len(cves[2]) == (0 if patchable else 5)

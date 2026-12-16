@@ -76,7 +76,7 @@ def inactive_kernel_packages(result, release):
     return installed if active else set()
 
 
-def parse_host_report(hostname, doc, only_fixable=True, running_kernel=None):
+def parse_host_report(hostname, doc, patch_fix_exists=True, running_kernel=None):
     """
     Convert one Trivy JSON document into a Vulnerability Remediation ``ReportHost`` dict.
 
@@ -94,7 +94,7 @@ def parse_host_report(hostname, doc, only_fixable=True, running_kernel=None):
             if not cve or severity is None:
                 continue
             fixed = v.get("FixedVersion")
-            if only_fixable and not fixed:
+            if patch_fix_exists and not fixed:
                 continue
             entry = by_cve.get(cve)
             if entry is None:
@@ -121,7 +121,7 @@ def parse_host_report(hostname, doc, only_fixable=True, running_kernel=None):
     }
 
 
-def parse_reports(reports, only_fixable=True, kernels=None):
+def parse_reports(reports, patch_fix_exists=True, kernels=None, updates=None):
     """
     Parse a list of ``(path, hostname, timestamp)`` tuples from ``get_report_files``.
 
@@ -132,7 +132,16 @@ def parse_reports(reports, only_fixable=True, kernels=None):
         try:
             with open(path) as f:
                 doc = json.load(f)
-            hosts.append(parse_host_report(hostname, doc, only_fixable, (kernels or {}).get(hostname)))
+            host = parse_host_report(hostname, doc, patch_fix_exists, (kernels or {}).get(hostname))
+            # PE requires the entire package set for this CVE on this specific node.
+            # None disables filtering. An empty inventory means no available updates.
+            if updates is not None:
+                available = updates.get(hostname, set())
+                host["vulnerabilities"] = [
+                    finding for finding in host["vulnerabilities"]
+                    if finding["packages"] and available.issuperset(finding["packages"])
+                ]
+            hosts.append(host)
         except Exception as e:
             logger.error(f"Error parsing {path}: {e}")
     scan_end = max((ts for _, _, ts in reports), default=None)

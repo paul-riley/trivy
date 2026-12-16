@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-describe 'trivy::trivy_transformer' do
+describe 'trivy::trivy_transformer_nfs' do
   on_supported_os.each do |os, os_facts|
     context "on #{os} without PE" do
       let(:facts) { os_facts }
@@ -47,6 +47,15 @@ describe 'trivy::trivy_transformer' do
       it { is_expected.to contain_systemd__timer(timer).with_service_content(%r{ExecStart=/usr/bin/python3 /opt/puppetlabs/trivy-transformer/python/src/main.py}) }
     end
 
+    context 'with all filters disabled' do
+      let(:params) { { pe_token: 'test', patch_fix_exists: false, pe_adv_patch_available: false, ignore_old_kernels: false } }
+
+      it 'renders all filter overrides' do
+        expect(catalogue).to contain_file(config_ini)
+        expect(captured.join).to include('patch_fix_exists = 0', 'pe_adv_patch_available = 0', 'ignore_old_kernels = 0')
+      end
+    end
+
     context 'with a custom python_bin' do
       let(:params) { { pe_token_sensitive: sensitive('t'), python_bin: '/usr/bin/python3.9' } }
 
@@ -66,7 +75,7 @@ describe 'trivy::trivy_transformer' do
       # rspec-puppet caches compiled catalogs, so keep this as the only example here (the stub must see the compile).
       it 'encrypts only the sensitive token', :aggregate_failures do
         expect(catalogue).to contain_file(config_ini)
-        expect(captured.join).to include('sensitive-token')
+        expect(captured.join).to include('sensitive-token', 'patch_fix_exists = 1', 'pe_adv_patch_available = 1', 'ignore_old_kernels = 1')
         expect(captured.join).not_to include('plain-token')
       end
     end

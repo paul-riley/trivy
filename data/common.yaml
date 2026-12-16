@@ -7,15 +7,17 @@ trivy::manage_scan: true
 trivy::scan_time: '02:00'         # HH:MM, daily (a random delay up to 30m is added on Linux)
 trivy::scan_extra_args: []        # e.g. ['--skip-db-update'] for air-gapped use
 
-# ---- trivy::trivy_transformer (PE only, Linux only) ----
-trivy::trivy_transformer::report_dir: '/opt/puppetlabs/trivy-transformer/reports'
-trivy::trivy_transformer::report_dir_mode: '0750'
-trivy::trivy_transformer::only_fixable: true
-trivy::trivy_transformer::sync_time: '04:00'
-trivy::trivy_transformer::python_bin: '/usr/bin/python3'   # Python 3.7+; the module does not install Python
-trivy::trivy_transformer::post_body_filepath: ''
+# ---- trivy::trivy_transformer_nfs (PE only, Linux only) ----
+trivy::trivy_transformer_nfs::report_dir: '/opt/puppetlabs/trivy-transformer/reports'
+trivy::trivy_transformer_nfs::report_dir_mode: '0750'
+trivy::trivy_transformer_nfs::patch_fix_exists: true
+trivy::trivy_transformer_nfs::pe_adv_patch_available: true
+trivy::trivy_transformer_nfs::ignore_old_kernels: true
+trivy::trivy_transformer_nfs::sync_time: '04:00'
+trivy::trivy_transformer_nfs::python_bin: '/usr/bin/python3'   # Python 3.7+; the module does not install Python
+trivy::trivy_transformer_nfs::post_body_filepath: ''
 # No token default: set pe_token_sensitive (eyaml) in your own Hiera, or pe_token as a class parameter.
 
 lookup_options:
-  trivy::trivy_transformer::pe_token_sensitive:
+  trivy::trivy_transformer_nfs::pe_token_sensitive:
     convert_to: 'Sensitive'

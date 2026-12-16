@@ -14,7 +14,7 @@ import logging
 import sys
 from parser.file_helper import get_report_files
 from parser.report_parser import parse_reports
-from lib.puppetdb import kernel_releases
+from lib.puppetdb import patch_facts
 from os import path
 
 # Configure logging, add StreamHandler to log to stdout for journalctl
@@ -134,9 +134,17 @@ if __name__ == "__main__":
         logger.error("No Trivy reports found")
         exit(1)
 
-    only_fixable = params.get("only_fixable", "1") not in ("0", "false", "False")
-    kernels = kernel_releases(pe_params, (hostname for _, hostname, _ in reports))
-    data, scan_end_date = parse_reports(reports, only_fixable, kernels)
+    patch_fix_exists = params.get("patch_fix_exists", "1") not in ("0", "false", "False")
+    try:
+        kernels, updates = patch_facts(
+            pe_params, (hostname for _, hostname, _ in reports),
+            pe_adv_patch_available=params.get("pe_adv_patch_available", "1").lower() not in ("0", "false"),
+            ignore_old_kernels=params.get("ignore_old_kernels", "1").lower() not in ("0", "false"),
+        )
+    except RuntimeError as exc:
+        logger.error("%s; skipping upload", exc)
+        exit(1)
+    data, scan_end_date = parse_reports(reports, patch_fix_exists, kernels, updates)
     if not data or scan_end_date is None:
         logger.error("Error parsing scan reports")
         exit(1)

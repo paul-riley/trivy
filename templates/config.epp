@@ -6,7 +6,9 @@ Sensitive[String[1]] $pe_token,
 String[1] $pe_host,
 String[1] $transformer_id,
 String[1] $report_dir,
-Boolean $only_fixable,
+Boolean $patch_fix_exists,
+Boolean $pe_adv_patch_available,
+Boolean $ignore_old_kernels,
 String $post_body_filepath,
 | -%>
 [DEFAULT]
@@ -28,4 +30,6 @@ port = 8146
 post_body_filepath = <%= $post_body_filepath %>
 [TRIVY]
 report_dir = <%= $report_dir %>
-only_fixable = <%= $only_fixable ? { true => '1', default => '0' } %>
+patch_fix_exists = <%= $patch_fix_exists ? { true => '1', default => '0' } %>
+pe_adv_patch_available = <%= $pe_adv_patch_available ? { true => '1', default => '0' } %>
+ignore_old_kernels = <%= $ignore_old_kernels ? { true => '1', default => '0' } %>

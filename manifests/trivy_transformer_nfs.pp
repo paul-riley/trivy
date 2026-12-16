@@ -1,4 +1,4 @@
-# @summary Sets up the transformer that uploads Trivy reports to PE Vulnerability Remediation.
+# @summary Uploads Trivy reports from an NFS or local directory to PE Vulnerability Remediation.
 #
 # Requires Puppet Enterprise (Advanced) and a Linux PE infrastructure node (primary, replica or compiler): PE is
 # detected through the `pe_server_version` fact, which only infrastructure nodes have. On Puppet Core or other
@@ -17,7 +17,9 @@
 #   At least one of `pe_token_sensitive` / `pe_token` is required on Puppet Enterprise.
 # @param report_dir Directory of per-host Trivy JSON reports
 # @param report_dir_mode Mode used when creating `report_dir` (only if it does not already exist)
-# @param only_fixable Skip findings that have no fixed package version
+# @param patch_fix_exists Skip findings that have no fixed package version
+# @param pe_adv_patch_available Require PE updates for every package in a node-specific finding
+# @param ignore_old_kernels Exclude inactive kernel images and modules when the running kernel is known
 # @param sync_time Daily upload time, `HH:MM`
 # @param python_bin
 #   Python 3 interpreter that runs the transformer (needs Python 3.7+; standard library only, nothing is pip-installed).
@@ -25,11 +27,13 @@
 # @param post_body_filepath If set, the upload body is also written to this path (debugging)
 #
 # @example
-#   include trivy::trivy_transformer
+#   include trivy::trivy_transformer_nfs
 #
-class trivy::trivy_transformer (
+class trivy::trivy_transformer_nfs (
   Stdlib::Absolutepath $report_dir,
-  Boolean $only_fixable,
+  Boolean $patch_fix_exists,
+  Boolean $pe_adv_patch_available,
+  Boolean $ignore_old_kernels,
   String[3] $report_dir_mode,
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $sync_time,
   Stdlib::Absolutepath $python_bin,
@@ -41,11 +45,11 @@ class trivy::trivy_transformer (
   $is_pe = $facts['pe_server_version'] != undef
 
   if !$is_pe {
-    warning('trivy::trivy_transformer: Puppet Enterprise (Vulnerability Remediation) not detected; skipping.')
+    warning('trivy::trivy_transformer_nfs: Puppet Enterprise (Vulnerability Remediation) not detected; skipping.')
   } elsif $facts['kernel'] != 'Linux' {
-    warning("trivy::trivy_transformer: the transformer node must be Linux (this is ${facts['kernel']}); skipping.")
+    warning("trivy::trivy_transformer_nfs: the transformer node must be Linux (this is ${facts['kernel']}); skipping.")
   } elsif $pe_token_sensitive == undef and $pe_token == undef {
-    fail('trivy::trivy_transformer: set pe_token_sensitive (Hiera) or pe_token (class parameter) when running on Puppet Enterprise')
+    fail('trivy::trivy_transformer_nfs: set pe_token_sensitive (Hiera) or pe_token (class parameter) when running on Puppet Enterprise')
   } else {
     $install_path = '/opt/puppetlabs/trivy-transformer'
     # pe_token_sensitive wins over pe_token; either way the value is Sensitive from here on.
@@ -89,15 +93,17 @@ class trivy::trivy_transformer (
     file { "${install_path}/python/config.ini":
       ensure  => file,
       content => epp('trivy/config.epp', {
-        'sync_time'          => $sync_time,
-        'python_path'        => $python_path,
-        'cert_name'          => $trusted['certname'],
-        'pe_token'           => $token,
-        'pe_host'            => $server_facts['servername'],
-        'transformer_id'     => fqdn_uuid($facts['networking']['fqdn']),
-        'report_dir'         => $report_dir,
-        'only_fixable'       => $only_fixable,
-        'post_body_filepath' => $post_body_filepath.lest || { '' },
+        'sync_time'              => $sync_time,
+        'python_path'            => $python_path,
+        'cert_name'              => $trusted['certname'],
+        'pe_token'               => $token,
+        'pe_host'                => $server_facts['servername'],
+        'transformer_id'         => fqdn_uuid($facts['networking']['fqdn']),
+        'report_dir'             => $report_dir,
+        'patch_fix_exists'       => $patch_fix_exists,
+        'pe_adv_patch_available' => $pe_adv_patch_available,
+        'ignore_old_kernels'     => $ignore_old_kernels,
+        'post_body_filepath'     => $post_body_filepath.lest || { '' },
       }).node_encrypt::secret,
       require => File[$install_path],
     }
