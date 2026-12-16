@@ -31,12 +31,12 @@
 #
 class trivy::trivy_transformer_nfs (
   Stdlib::Absolutepath $report_dir,
-  Boolean $patch_fix_exists,
-  Boolean $pe_adv_patch_available,
-  Boolean $ignore_old_kernels,
   String[3] $report_dir_mode,
   Pattern[/^([01]\d|2[0-3]):[0-5]\d$/] $sync_time,
   Stdlib::Absolutepath $python_bin,
+  Boolean $patch_fix_exists = true,
+  Boolean $pe_adv_patch_available = true,
+  Boolean $ignore_old_kernels = true,
   Optional[Sensitive[String[1]]] $pe_token_sensitive = undef,
   Optional[String[1]] $pe_token = undef,
   Optional[String] $post_body_filepath = undef,
